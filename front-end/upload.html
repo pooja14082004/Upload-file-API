@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Authorized File Upload</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            padding: 25px;
+        }
+
+        .box {
+            border: 1px solid #aaa;
+            padding: 25px;
+            width: 420px;
+            border-radius: 10px;
+        }
+
+        .success {
+            color: green;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>Authorized File Upload</h2>
+
+    <div class="box">
+
+        <label>Authorization Token</label><br>
+        <input id="token" type="text" style="width:100%;" placeholder="Paste JWT Token Here"><br><br>
+
+        <label>Select File</label><br>
+        <input id="fileInput" type="file"><br><br>
+
+        <button onclick="uploadFile()">Upload</button>
+
+        <p id="status"></p>
+
+        <div id="preview"></div>
+
+    </div>
+
+    <script>
+
+
+
+        function uploadFile() {
+
+            console.log("Upload triggered");
+
+            const token = document.getElementById("token").value;
+            const fileInput = document.getElementById("fileInput");
+            const status = document.getElementById("status");
+            const preview = document.getElementById("preview");
+
+            status.innerHTML = "";
+            preview.innerHTML = "";
+
+            if (!token) {
+                status.innerHTML = "❌ Token required";
+                status.className = "error";
+                return;
+            }
+
+            if (!fileInput.files[0]) {
+                status.innerHTML = "❌ Choose a file";
+                status.className = "error";
+                return;
+            }
+
+            const file = fileInput.files[0];
+
+            if (file.size > 10 * 1024 * 1024) {
+                status.innerHTML = "❌ File larger than 10MB not allowed";
+                status.className = "error";
+                return;
+            }
+
+            const allowed = [".pdf", ".png", ".jpg", ".jpeg", ".csv"];
+            const ext = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
+
+            if (!allowed.includes(ext)) {
+                status.innerHTML = "❌ Invalid file type";
+                status.className = "error";
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            fetch("http://localhost:3000/upload", {
+                method: "POST",
+                headers: { "Authorization": "Bearer " + token },
+                body: formData
+            })
+                .then(async res => {
+
+                    const data = await res.json();
+
+                    if (!res.ok) {
+                        status.innerHTML = "❌ " + (data.message || "Upload failed");
+                        status.className = "error";
+                        return;
+                    }
+
+                    status.innerHTML = "✔ File uploaded successfully";
+                    status.className = "success";
+
+                    preview.innerHTML = `
+            <p><b>File Name:</b> ${data.fileName}</p>
+            <a href="${data.link}" target="_blank">Open Uploaded File</a>
+    `;
+                })
+                .catch(err => {
+                    console.log(err);
+                    status.innerHTML = "❌ Upload failed (network error)";
+                    status.className = "error";
+                });
+        }
+
+
+
+    </script>
+
+</body>
+
+</html>
